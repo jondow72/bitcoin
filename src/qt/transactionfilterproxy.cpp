@@ -1,6 +1,5 @@
 #include "transactionfilterproxy.h"
 #include "transactiontablemodel.h"
-#include "transactionrecord.h"
 
 #include <QDateTime>
 
@@ -30,8 +29,7 @@ bool TransactionFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &
     QDateTime datetime = index.data(TransactionTableModel::DateRole).toDateTime();
     QString address = index.data(TransactionTableModel::AddressRole).toString();
     QString label = index.data(TransactionTableModel::LabelRole).toString();
-    qint64 amount = index.data(TransactionTableModel::AmountRole).toLongLong();
-    qint64 abs_amount = llabs(amount);
+    qint64 amount = llabs(index.data(TransactionTableModel::AmountRole).toLongLong());
 
     if(!(TYPE(type) & typeFilter))
         return false;
@@ -39,12 +37,8 @@ bool TransactionFilterProxy::filterAcceptsRow(int sourceRow, const QModelIndex &
         return false;
     if (!address.contains(addrPrefix, Qt::CaseInsensitive) && !label.contains(addrPrefix, Qt::CaseInsensitive))
         return false;
-    if(abs_amount < minAmount)
+    if(amount < minAmount)
         return false;
-
-    TransactionRecord *rec = static_cast<TransactionRecord*>(index.internalPointer());
-    if ( (rec->status.maturity != TransactionStatus::NotAccepted) )
-        totalAmount += amount;
 
     return true;
 }
@@ -53,28 +47,24 @@ void TransactionFilterProxy::setDateRange(const QDateTime &from, const QDateTime
 {
     this->dateFrom = from;
     this->dateTo = to;
-    totalAmount = 0;
     invalidateFilter();
 }
 
 void TransactionFilterProxy::setAddressPrefix(const QString &addrPrefix)
 {
     this->addrPrefix = addrPrefix;
-    totalAmount = 0;
     invalidateFilter();
 }
 
 void TransactionFilterProxy::setTypeFilter(quint32 modes)
 {
     this->typeFilter = modes;
-    totalAmount = 0;
     invalidateFilter();
 }
 
 void TransactionFilterProxy::setMinAmount(qint64 minimum)
 {
     this->minAmount = minimum;
-    totalAmount = 0;
     invalidateFilter();
 }
 
